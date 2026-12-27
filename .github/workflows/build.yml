@@ -14,9 +14,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 'current'
+      - name: Find mod files
+        id: prep
+        run: |
+          if [ ! -f build.gradle ]; then
+            ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP" ]; then
+              unzip -o "$ZIP" -d extracted_mod
+            fi
+          fi
+          BG=$(find . -name "build.gradle" | head -n 1)
+          if [ -z "$BG" ]; then
+            echo "ERROR: No build.gradle or mod zip found in this repo!"
+            exit 1
+          fi
+          echo "dir=$(dirname "$BG")" >> "$GITHUB_OUTPUT"
       - name: Build JAR
+        working-directory: ${{ steps.prep.outputs.dir }}
         run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: botmenu-jar
-          path: build/libs/*.jar
+          path: ${{ steps.prep.outputs.dir }}/build/libs/*.jar
